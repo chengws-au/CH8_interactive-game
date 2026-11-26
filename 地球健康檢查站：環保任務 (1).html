@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地球健康檢查站：環保任務</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#0F766E;--teal-l:#F0FDFA;--orange:#C2410C;--orange-l:#FFF7ED;--ink:#1F2937;--grey:#4B5563;--line:#D1D5DB;--acc:#0F766E}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans TC',system-ui,sans-serif;color:var(--ink);background:#F8FAFC}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 48px;display:flex;flex-direction:column;gap:14px}
+header{background:var(--acc);color:#fff;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;transition:background .3s}
+header h1{margin:0;font-size:clamp(24px,6vw,34px);font-weight:900;letter-spacing:1px}
+.topline{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:500;gap:8px;flex-wrap:wrap}
+.score{background:#fff;color:var(--acc);font-weight:900;border-radius:99px;padding:4px 14px;font-size:16px}
+.bar{height:10px;background:rgba(255,255,255,.3);border-radius:99px;overflow:hidden}
+.bar>div{height:100%;background:#FDBA74;width:0;transition:width .4s}
+.missions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mission{text-align:left;background:#fff;border:2px solid var(--c);border-radius:14px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:4px;font-family:inherit;color:var(--ink);min-height:84px}
+.mission:hover{transform:translateY(-2px)}
+.mission b{font-size:18px;color:var(--c)}
+.mission .ag{font-size:13px;color:var(--grey)}
+.mission .st{font-size:20px;color:#F59E0B;letter-spacing:3px}
+.card{background:#fff;border:2px solid var(--ink);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.kicker{font-size:13px;font-weight:700;color:var(--orange);letter-spacing:1px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.combo{color:var(--acc)}
+.q{font-size:clamp(18px,4.6vw,22px);font-weight:700;line-height:1.5;margin:0}
+.tag{font-size:13px;font-weight:700;color:var(--acc)}
+.opts{display:grid;gap:10px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+button{font-family:inherit}
+.opt{min-height:52px;font-size:17px;font-weight:500;text-align:left;padding:12px 16px;border:2px solid var(--line);background:#fff;border-radius:12px;cursor:pointer;color:var(--ink)}
+.opts.two .opt{text-align:center}
+.opt:hover:not(:disabled){border-color:var(--acc)}
+.opt:disabled{cursor:default}
+.opt.right{background:#CCFBF1;border-color:var(--teal);font-weight:700}
+.opt.wrong{background:#FFEDD5;border-color:var(--orange);text-decoration:line-through}
+.step{display:flex;align-items:center;gap:10px}
+.step .n{width:30px;height:30px;border-radius:99px;border:2px dashed var(--grey);display:flex;align-items:center;justify-content:center;font-weight:900;flex-shrink:0}
+.opt.picked .n{background:var(--acc);border:2px solid var(--acc);color:#fff}
+.fb{border-radius:12px;padding:12px 16px;font-size:16px;line-height:1.6;display:none}
+.fb.show{display:block;animation:pop .25s}
+.fb.good{background:var(--teal-l);border:2px solid var(--teal)}
+.fb.bad{background:var(--orange-l);border:2px solid var(--orange)}
+.fb b{display:block;font-size:17px;margin-bottom:2px}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+.row{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 24px;font-size:17px;font-weight:700;cursor:pointer;min-height:48px}
+.btn.ghost{background:#fff;color:var(--acc);border:2px solid var(--acc)}
+.btn.orange{background:var(--orange)}
+.hidden{display:none!important}
+.svgbox{display:flex;justify-content:center}.svgbox svg{max-width:100%;height:auto}
+.end{text-align:center;align-items:center}
+.badge{width:140px;height:140px;border-radius:99px;background:var(--acc);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;border:8px solid #FDBA74;font-weight:900}
+.badge span:first-child{font-size:40px}
+.stars{font-size:36px;letter-spacing:6px;color:#F59E0B}
+.hint{font-size:14px;color:var(--grey);line-height:1.5}
+footer{font-size:12px;color:var(--grey);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="topline"><span id="crumb">HMSC 主題冊 (8) · 生態與健康</span><span class="score" id="score">★ 0 / 15</span></div>
+    <h1 id="title">地球健康檢查站</h1>
+    <div class="bar" aria-hidden="true"><div id="prog"></div></div>
+  </header>
+  <main id="app" aria-live="polite"></main>
+  <footer>內容參考 EDB 主題冊 (8) 生態與健康 · 圖解為示意</footer>
+</div>
+<script>
+const DATA=[{"id": "eco", "name": "8.1 生態與健康", "agent": "資源與氣候", "tag": "地球生病，人也會生病", "acc": "#15803D", "svg": "<svg width=\"520\" height=\"137\" viewBox=\"0 0 556 146\" role=\"img\" aria-label=\"五個生態因素的圖示，標示 1 至 5\"><rect x=\"4\" y=\"10\" width=\"96\" height=\"96\" rx=\"16\" fill=\"#F0FDFA\" stroke=\"#1F2937\" stroke-width=\"2\"></rect><path d=\"M24 34 L62 34 L62 46 L50 46\" fill=\"none\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M30 28 L30 40\" fill=\"none\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M56 58 C50 70 46 74 46 80 C46 87 51 92 56 92 C61 92 66 87 66 80 C66 74 62 70 56 58 Z\" fill=\"#93C5FD\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"52\" cy=\"128\" r=\"13\" fill=\"#0F766E\"></circle><text x=\"52\" y=\"134\" fill=\"#FFFFFF\" font-size=\"15\" font-weight=\"900\" text-anchor=\"middle\" font-family=\"Noto Sans TC, sans-serif\">1</text><rect x=\"116\" y=\"10\" width=\"96\" height=\"96\" rx=\"16\" fill=\"#F0FDFA\" stroke=\"#1F2937\" stroke-width=\"2\"></rect><path d=\"M134 62 L198 62 C198 82 184 94 166 94 C148 94 134 82 134 62 Z\" fill=\"#FDE68A\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M146 62 C146 50 158 46 166 52 C174 44 188 50 186 62\" fill=\"#FFFFFF\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M178 26 L160 48 M188 30 L168 50\" fill=\"none\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"164\" cy=\"128\" r=\"13\" fill=\"#0F766E\"></circle><text x=\"164\" y=\"134\" fill=\"#FFFFFF\" font-size=\"15\" font-weight=\"900\" text-anchor=\"middle\" font-family=\"Noto Sans TC, sans-serif\">2</text><rect x=\"228\" y=\"10\" width=\"96\" height=\"96\" rx=\"16\" fill=\"#F0FDFA\" stroke=\"#1F2937\" stroke-width=\"2\"></rect><circle cx=\"276\" cy=\"44\" r=\"24\" fill=\"#86EFAC\" stroke=\"#1F2937\" stroke-width=\"3\"></circle><path d=\"M276 64 L276 96 M266 96 L286 96\" fill=\"none\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M300 78 L316 62\" fill=\"none\" stroke=\"#C2410C\" stroke-width=\"3\" stroke-linecap=\"round\"></path><path d=\"M306 58 L320 72\" fill=\"none\" stroke=\"#C2410C\" stroke-width=\"3\" stroke-linecap=\"round\"></path><circle cx=\"276\" cy=\"128\" r=\"13\" fill=\"#0F766E\"></circle><text x=\"276\" y=\"134\" fill=\"#FFFFFF\" font-size=\"15\" font-weight=\"900\" text-anchor=\"middle\" font-family=\"Noto Sans TC, sans-serif\">3</text><rect x=\"340\" y=\"10\" width=\"96\" height=\"96\" rx=\"16\" fill=\"#F0FDFA\" stroke=\"#1F2937\" stroke-width=\"2\"></rect><circle cx=\"372\" cy=\"40\" r=\"14\" fill=\"#FDBA74\" stroke=\"#1F2937\" stroke-width=\"3\"></circle><path d=\"M372 18 L372 12 M352 40 L346 40 M358 26 L354 22 M386 26 L390 22\" fill=\"none\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><rect x=\"402\" y=\"26\" width=\"12\" height=\"52\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></rect><circle cx=\"408\" cy=\"86\" r=\"10\" fill=\"#EF4444\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></circle><path d=\"M408 80 L408 40\" stroke=\"#EF4444\" stroke-width=\"5\" stroke-linecap=\"round\"></path><circle cx=\"388\" cy=\"128\" r=\"13\" fill=\"#0F766E\"></circle><text x=\"388\" y=\"134\" fill=\"#FFFFFF\" font-size=\"15\" font-weight=\"900\" text-anchor=\"middle\" font-family=\"Noto Sans TC, sans-serif\">4</text><rect x=\"452\" y=\"10\" width=\"96\" height=\"96\" rx=\"16\" fill=\"#F0FDFA\" stroke=\"#1F2937\" stroke-width=\"2\"></rect><path d=\"M462 70 C474 56 484 56 496 70 C508 84 518 84 530 70 L540 70 L540 98 L462 98 Z\" fill=\"#93C5FD\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M472 62 L472 36 L500 22 L528 36 L528 62\" fill=\"#FFFFFF\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M494 62 L494 46 L506 46 L506 62\" fill=\"none\" stroke=\"#1F2937\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"500\" cy=\"128\" r=\"13\" fill=\"#0F766E\"></circle><text x=\"500\" y=\"134\" fill=\"#FFFFFF\" font-size=\"15\" font-weight=\"900\" text-anchor=\"middle\" font-family=\"Noto Sans TC, sans-serif\">5</text></svg>", "qs": [{"t": "mc", "q": "圖中 1 號是甚麼？", "o": ["天災", "木材", "淡水", "氣候轉變", "食物"], "a": 2, "svg": 1}, {"t": "mc", "q": "圖中 2 號是甚麼？", "o": ["天災", "木材", "淡水", "氣候轉變", "食物"], "a": 4, "svg": 1}, {"t": "mc", "q": "圖中 3 號是甚麼？", "o": ["天災", "木材", "淡水", "氣候轉變", "食物"], "a": 1, "svg": 1}, {"t": "mc", "q": "圖中 4 號是甚麼？", "o": ["天災", "木材", "淡水", "氣候轉變", "食物"], "a": 3, "svg": 1}, {"t": "mc", "q": "圖中 5 號是甚麼？", "o": ["天災", "木材", "淡水", "氣候轉變", "食物"], "a": 0, "svg": 1}, {"t": "mc", "q": "天災大比拼：排水和污水出問題，最常見的疾病是腹瀉", "o": ["水災", "旱災", "山火"], "a": 0}, {"t": "mc", "q": "天災大比拼：水只能食用，不能清潔，疥瘡增加", "o": ["水災", "旱災", "山火"], "a": 1}, {"t": "mc", "q": "天災大比拼：燒傷和吸入濃煙", "o": ["水災", "旱災", "山火"], "a": 2}, {"t": "mc", "q": "天災大比拼：食物供應受影響，帶來營養不良", "o": ["水災", "旱災", "山火"], "a": 1}, {"t": "mc", "q": "熱浪對老幼和嚴重病患者的影響特別大。", "o": ["正確", "錯誤"], "a": 0, "e": ""}, {"t": "mc", "q": "天災只影響身體，不會影響精神健康。", "o": ["正確", "錯誤"], "a": 1, "e": "可引致創傷壓力症候群、抑鬱和焦慮"}, {"t": "mc", "q": "發展中國家及社會經濟劣勢的社群，受天災影響更深。", "o": ["正確", "錯誤"], "a": 0, "e": ""}, {"t": "order", "q": "全球暖化的連鎖反應：把事件排序（1–4）。", "steps": ["人類排放二氧化碳等溫室氣體", "全球平均溫度升高", "熱帶的傳播媒介（如蚊子）擴大散播地區", "瘧疾、登革熱影響更多地方的人"], "shuffle": [2, 0, 3, 1]}]}, {"id": "pollution", "name": "8.2 危害健康的環境", "agent": "污染偵查", "tag": "看不見的敵人：五種污染", "acc": "#7E22CE", "svg": "<svg width=\"300\" height=\"440\" viewBox=\"0 0 300 440\" role=\"img\" aria-label=\"人體圖：有毒物質入侵途徑 1 至 3\"><g transform=\"translate(50,0)\"><g fill=\"none\" stroke=\"#9CA3AF\" stroke-width=\"26\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M62 96 L40 150 L30 222\"></path><path d=\"M138 96 L160 150 L170 222\"></path><path d=\"M82 236 L78 330 L76 420\"></path><path d=\"M118 236 L122 330 L124 420\"></path></g><g fill=\"none\" stroke=\"#F3F4F6\" stroke-width=\"22\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M62 96 L40 150 L30 222\"></path><path d=\"M138 96 L160 150 L170 222\"></path><path d=\"M82 236 L78 330 L76 420\"></path><path d=\"M118 236 L122 330 L124 420\"></path></g><rect x=\"89\" y=\"66\" width=\"22\" height=\"22\" fill=\"#F3F4F6\" stroke=\"#9CA3AF\" stroke-width=\"2\"></rect><path d=\"M58 86 Q100 78 142 86 L148 160 L140 240 Q100 252 60 240 L52 160 Z\" fill=\"#F3F4F6\" stroke=\"#9CA3AF\" stroke-width=\"2\"></path><ellipse cx=\"100\" cy=\"38\" rx=\"28\" ry=\"32\" fill=\"#F3F4F6\" stroke=\"#9CA3AF\" stroke-width=\"2\"></ellipse><ellipse cx=\"100\" cy=\"40\" rx=\"4\" ry=\"5\" fill=\"#93C5FD\" stroke=\"#1F2937\" stroke-width=\"1.5\"></ellipse><path d=\"M92 54 Q100 60 108 54\" fill=\"#FCA5A5\" stroke=\"#1F2937\" stroke-width=\"1.5\"></path><path d=\"M100 60 L100 132\" stroke=\"#1F2937\" stroke-width=\"2\" stroke-dasharray=\"4 3\"></path><path d=\"M100 44 C120 48 116 100 82 118\" fill=\"none\" stroke=\"#1D4ED8\" stroke-width=\"2\" stroke-dasharray=\"4 3\"></path><ellipse cx=\"82\" cy=\"122\" rx=\"12\" ry=\"18\" fill=\"#BFDBFE\" stroke=\"#1F2937\" stroke-width=\"1.5\"></ellipse><path d=\"M98 132 C114 126 128 134 126 148 C124 158 108 160 100 152 Z\" fill=\"#FDE68A\" stroke=\"#1F2937\" stroke-width=\"1.5\"></path><circle cx=\"160\" cy=\"160\" r=\"2.5\" fill=\"#C2410C\"></circle><circle cx=\"164\" cy=\"172\" r=\"2.5\" fill=\"#C2410C\"></circle><circle cx=\"156\" cy=\"176\" r=\"2.5\" fill=\"#C2410C\"></circle><circle cx=\"168\" cy=\"186\" r=\"2.5\" fill=\"#C2410C\"></circle><circle cx=\"162\" cy=\"196\" r=\"2.5\" fill=\"#C2410C\"></circle></g><line x1=\"20\" y1=\"40\" x2=\"146\" y2=\"40\" stroke=\"#1F2937\" stroke-width=\"1.5\"></line><circle cx=\"20\" cy=\"40\" r=\"11\" fill=\"#0F766E\"></circle><text x=\"20\" y=\"45\" fill=\"#FFFFFF\" font-size=\"13\" font-weight=\"900\" text-anchor=\"middle\" font-family=\"Noto Sans TC, sans-serif\">1</text><line x1=\"280\" y1=\"56\" x2=\"160\" y2=\"56\" stroke=\"#1F2937\" stroke-width=\"1.5\"></line><circle cx=\"280\" cy=\"56\" r=\"11\" fill=\"#0F766E\"></circle><text x=\"280\" y=\"61\" fill=\"#FFFFFF\" font-size=\"13\" font-weight=\"900\" text-anchor=\"middle\" font-family=\"Noto Sans TC, sans-serif\">2</text><line x1=\"280\" y1=\"180\" x2=\"220\" y2=\"180\" stroke=\"#1F2937\" stroke-width=\"1.5\"></line><circle cx=\"280\" cy=\"180\" r=\"11\" fill=\"#0F766E\"></circle><text x=\"280\" y=\"185\" fill=\"#FFFFFF\" font-size=\"13\" font-weight=\"900\" text-anchor=\"middle\" font-family=\"Noto Sans TC, sans-serif\">3</text></svg>", "qs": [{"t": "mc", "q": "圖中 1 號是甚麼？", "o": ["皮膚", "呼吸道", "消化道"], "a": 1, "svg": 1}, {"t": "mc", "q": "圖中 2 號是甚麼？", "o": ["皮膚", "呼吸道", "消化道"], "a": 2, "svg": 1}, {"t": "mc", "q": "圖中 3 號是甚麼？", "o": ["皮膚", "呼吸道", "消化道"], "a": 0, "svg": 1}, {"t": "mc", "q": "孕婦進食有殘餘農藥的蔬菜", "o": ["空氣污染", "水質污染", "輻射", "化學污染"], "a": 3, "tag": "污染偵查：是哪一種污染？"}, {"t": "mc", "q": "飲用受放射性物質污染的食水", "o": ["空氣污染", "化學污染", "輻射", "水質污染"], "a": 2, "tag": "污染偵查：是哪一種污染？"}, {"t": "mc", "q": "居民飲用受污染的河水，患上霍亂", "o": ["化學污染", "輻射", "水質污染", "噪音污染"], "a": 2, "tag": "污染偵查：是哪一種污染？"}, {"t": "mc", "q": "住在機場附近，難以入睡、焦慮", "o": ["水質污染", "噪音污染", "空氣污染", "輻射"], "a": 1, "tag": "污染偵查：是哪一種污染？"}, {"t": "mc", "q": "柴油車廢氣令路人咳嗽、哮喘", "o": ["輻射", "化學污染", "水質污染", "空氣污染"], "a": 3, "tag": "污染偵查：是哪一種污染？"}, {"t": "mc", "q": "電離輻射令頭髮脫落、腹瀉", "o": ["水質污染", "空氣污染", "化學污染", "輻射"], "a": 3, "tag": "污染偵查：是哪一種污染？"}, {"t": "mc", "q": "噪音攻擊身體系統：頭痛、失眠、記憶力減退（神經衰弱症）", "o": ["神經", "循環", "消化"], "a": 0}, {"t": "mc", "q": "噪音攻擊身體系統：心跳加快、心律不整、高血壓", "o": ["神經", "循環", "消化"], "a": 1}, {"t": "mc", "q": "噪音攻擊身體系統：腸胃潰瘍、消化不良", "o": ["神經", "循環", "消化"], "a": 2}, {"t": "mc", "q": "一般來說，超過 80–85 分貝的噪音可造成聽覺受損。", "o": ["正確", "錯誤"], "a": 0, "e": ""}, {"t": "mc", "q": "所有輻射都對人體有害。", "o": ["正確", "錯誤"], "a": 1, "e": "非電離輻射（如光線）能量較低，一般所指有害的是電離輻射"}, {"t": "mc", "q": "長者和慢性呼吸系統病患者較易受空氣污染影響。", "o": ["正確", "錯誤"], "a": 0, "e": ""}, {"t": "mc", "q": "有毒物質只會經口進入人體。", "o": ["正確", "錯誤"], "a": 1, "e": "也可經呼吸道和皮膚進入"}, {"t": "mc", "q": "有些有毒物質會經腎臟、消化道、呼吸道等 ＿＿＿。", "o": ["積聚", "排出體外", "三聚氰胺", "胎盤"], "a": 1}, {"t": "mc", "q": "不能離開身體的有毒物質長期隱藏在組織器官，稱為 ＿＿＿。", "o": ["積聚", "排出體外", "三聚氰胺", "胎盤"], "a": 0}, {"t": "mc", "q": "2008 年的 ＿＿＿ 奶粉事件中，有毒物質累積在泌尿系統，令腎產生結石。", "o": ["積聚", "排出體外", "三聚氰胺", "胎盤"], "a": 2}, {"t": "mc", "q": "有毒物質亦能透過 ＿＿＿ 進入胎兒血液，影響胎兒發育。", "o": ["積聚", "排出體外", "三聚氰胺", "胎盤"], "a": 3}]}, {"id": "justice", "name": "8.3 發展中及已發展國家", "agent": "全球公義", "tag": "誰排放？誰受苦？", "acc": "#B45309", "svg": "<svg width=\"520\" height=\"328\" viewBox=\"0 0 600 378\" role=\"img\" aria-label=\"2023 年人均二氧化碳排放量棒形圖：俄羅斯 14.5 噸、美國 13.8 噸最高，埃塞俄比亞 0.1 噸最低，世界平均 4.9 噸\"><text x=\"96\" y=\"18\" font-size=\"13\" fill=\"#374151\" font-family=\"Noto Sans TC, sans-serif\">人均二氧化碳排放量（噸，2023 年）</text><line x1=\"96\" y1=\"26\" x2=\"96\" y2=\"346\" stroke=\"#1F2937\" stroke-width=\"1.5\"></line><text x=\"88\" y=\"47\" text-anchor=\"end\" font-size=\"14\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">俄羅斯</text><rect x=\"96\" y=\"30\" width=\"319.0\" height=\"24\" rx=\"3\" fill=\"#0F766E\"></rect><text x=\"421.0\" y=\"47\" font-size=\"13\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">14.5</text><text x=\"88\" y=\"79\" text-anchor=\"end\" font-size=\"14\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">美國</text><rect x=\"96\" y=\"62\" width=\"303.6\" height=\"24\" rx=\"3\" fill=\"#0F766E\"></rect><text x=\"405.6\" y=\"79\" font-size=\"13\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">13.8</text><text x=\"88\" y=\"111\" text-anchor=\"end\" font-size=\"14\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">中國</text><rect x=\"96\" y=\"94\" width=\"202.4\" height=\"24\" rx=\"3\" fill=\"#0F766E\"></rect><text x=\"304.4\" y=\"111\" font-size=\"13\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">9.2</text><text x=\"88\" y=\"143\" text-anchor=\"end\" font-size=\"14\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">日本</text><rect x=\"96\" y=\"126\" width=\"165.0\" height=\"24\" rx=\"3\" fill=\"#0F766E\"></rect><text x=\"267.0\" y=\"143\" font-size=\"13\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">7.5</text><text x=\"88\" y=\"175\" text-anchor=\"end\" font-size=\"14\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">歐盟</text><rect x=\"96\" y=\"158\" width=\"125.4\" height=\"24\" rx=\"3\" fill=\"#0F766E\"></rect><text x=\"227.4\" y=\"175\" font-size=\"13\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">5.7</text><text x=\"88\" y=\"207\" text-anchor=\"end\" font-size=\"14\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">香港</text><rect x=\"96\" y=\"190\" width=\"99.0\" height=\"24\" rx=\"3\" fill=\"#0F766E\"></rect><text x=\"209.8\" y=\"207\" font-size=\"13\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">4.5</text><text x=\"88\" y=\"239\" text-anchor=\"end\" font-size=\"14\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">印度</text><rect x=\"96\" y=\"222\" width=\"46.2\" height=\"24\" rx=\"3\" fill=\"#0F766E\"></rect><text x=\"148.2\" y=\"239\" font-size=\"13\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">2.1</text><text x=\"88\" y=\"271\" text-anchor=\"end\" font-size=\"14\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">孟加拉</text><rect x=\"96\" y=\"254\" width=\"15.4\" height=\"24\" rx=\"3\" fill=\"#0F766E\"></rect><text x=\"117.4\" y=\"271\" font-size=\"13\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">0.7</text><text x=\"88\" y=\"303\" text-anchor=\"end\" font-size=\"14\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">肯尼亞</text><rect x=\"96\" y=\"286\" width=\"8.8\" height=\"24\" rx=\"3\" fill=\"#0F766E\"></rect><text x=\"110.8\" y=\"303\" font-size=\"13\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">0.4</text><text x=\"88\" y=\"335\" text-anchor=\"end\" font-size=\"14\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">埃塞俄比亞</text><rect x=\"96\" y=\"318\" width=\"2.2\" height=\"24\" rx=\"3\" fill=\"#0F766E\"></rect><text x=\"104.2\" y=\"335\" font-size=\"13\" font-weight=\"700\" fill=\"#1F2937\" font-family=\"Noto Sans TC, sans-serif\">0.1</text><line x1=\"203.8\" y1=\"26\" x2=\"203.8\" y2=\"346\" stroke=\"#C2410C\" stroke-width=\"2\" stroke-dasharray=\"5 4\"></line><text x=\"209.8\" y=\"342\" font-size=\"13\" font-weight=\"700\" fill=\"#C2410C\" font-family=\"Noto Sans TC, sans-serif\">世界平均 4.9</text><text x=\"96\" y=\"366\" font-size=\"12\" fill=\"#4B5563\" font-family=\"Noto Sans TC, sans-serif\">資料：EDGAR（歐盟委員會聯合研究中心），2024 年報告</text></svg>", "qs": [{"t": "mc", "q": "美國人均排放量約是肯尼亞的……", "o": ["36 倍", "3 倍"], "a": 0, "svg": 1}, {"t": "mc", "q": "肯尼亞每人平均排放……", "o": ["約 0.4 噸", "約 13.8 噸"], "a": 0, "svg": 1}, {"t": "mc", "q": "印度的人均排放量……", "o": ["低於世界平均", "高於世界平均"], "a": 0, "svg": 1}, {"t": "mc", "q": "中國的人均排放量現已……", "o": ["高於歐盟", "低於歐盟"], "a": 0, "svg": 1}, {"t": "mc", "q": "排放得少的發展中地區，受氣候變化影響……", "o": ["較小", "首當其衝"], "a": 1, "svg": 1}, {"t": "mc", "q": "肯尼亞雨量大減、旱季越來越長，農民被迫放棄農地", "o": ["貧窮陷阱", "可持續發展", "電子垃圾", "氣候變化"], "a": 3, "tag": "全球公義個案室"}, {"t": "mc", "q": "圖瓦魯海平面上升，國家快將消失", "o": ["可持續發展", "貧窮陷阱", "電子垃圾", "氣候變化"], "a": 3, "tag": "全球公義個案室"}, {"t": "mc", "q": "發達國家把廢舊電器運到發展中國家處理", "o": ["電子垃圾", "貧窮陷阱", "氣候變化", "可持續發展"], "a": 0, "tag": "全球公義個案室"}, {"t": "mc", "q": "因貧窮而過度使用環境資源，結果變得更加貧窮", "o": ["貧窮陷阱", "可持續發展", "氣候變化", "電子垃圾"], "a": 0, "tag": "全球公義個案室"}, {"t": "mc", "q": "保護環境資源的同時，照顧子孫後代的經濟利益", "o": ["貧窮陷阱", "氣候變化", "可持續發展", "電子垃圾"], "a": 2, "tag": "全球公義個案室"}, {"t": "mc", "q": "由 1850 年至 2024 年，累計排放二氧化碳最多的是美國。", "o": ["正確", "錯誤"], "a": 0, "e": "全球碳預算 2025：約佔全球總量 24%"}, {"t": "mc", "q": "斯德哥爾摩宣言指出，發展中國家環境問題的主要原因是發展不足。", "o": ["正確", "錯誤"], "a": 0, "e": ""}, {"t": "mc", "q": "工業化國家應繼續追求高速的經濟發展。", "o": ["正確", "錯誤"], "a": 1, "e": "應減低經濟成長速率，減少資源與能源的使用"}, {"t": "mc", "q": "輸出電子垃圾，對兩地都只有好處，沒有代價。", "o": ["正確", "錯誤"], "a": 1, "e": "發展中國家要承受環境污染"}, {"t": "mc", "q": "發展和環境保護應透過國際合作來解決。", "o": ["正確", "錯誤"], "a": 0, "e": ""}]}, {"id": "action", "name": "8.4 保障健康的環保行動", "agent": "環保行動", "tag": "由我做起，由政府把關", "acc": "#0F766E", "svg": "", "qs": [{"t": "mc", "q": "4R 分類大挑戰：刷牙時用杯盛水", "o": ["減少", "重複", "循環", "替代"], "a": 0}, {"t": "mc", "q": "4R 分類大挑戰：只在真正需要時才購買東西", "o": ["減少", "重複", "循環", "替代"], "a": 0}, {"t": "mc", "q": "4R 分類大挑戰：用洗過菜的水來洗地", "o": ["減少", "重複", "循環", "替代"], "a": 1}, {"t": "mc", "q": "4R 分類大挑戰：利用廢水沖廁", "o": ["減少", "重複", "循環", "替代"], "a": 2}, {"t": "mc", "q": "4R 分類大挑戰：將不需要的東西轉贈有需要的人", "o": ["減少", "重複", "循環", "替代"], "a": 2}, {"t": "mc", "q": "4R 分類大挑戰：多用手帕，少用紙巾", "o": ["減少", "重複", "循環", "替代"], "a": 3}, {"t": "mc", "q": "4R 分類大挑戰：多乘坐公共交通工具，少用私家車", "o": ["減少", "重複", "循環", "替代"], "a": 3}, {"t": "mc", "q": "建築工地每日只可進行 3 至 5 小時打樁工程", "o": ["《水污染管制條例》", "《噪音管制條例》", "《空氣污染管制條例》", "《廢物處置（化學廢物）規例》"], "a": 1, "tag": "法例配對"}, {"t": "mc", "q": "規管發電廠、露天焚燒、含石棉物料", "o": ["《噪音管制條例》", "《空氣污染管制條例》", "《廢物處置（化學廢物）規例》", "《汽車引擎空轉條例》"], "a": 1, "tag": "法例配對"}, {"t": "mc", "q": "管制化學廢物的收集、運送及處置", "o": ["《噪音管制條例》", "《空氣污染管制條例》", "《水污染管制條例》", "《廢物處置（化學廢物）規例》"], "a": 3, "tag": "法例配對"}, {"t": "mc", "q": "鼓勵司機停車熄匙", "o": ["《汽車引擎空轉條例》", "《水污染管制條例》", "《噪音管制條例》", "《廢物處置（化學廢物）規例》"], "a": 0, "tag": "法例配對"}, {"t": "mc", "q": "污水必須符合指定標準才可排放", "o": ["《廢物處置（化學廢物）規例》", "《水污染管制條例》", "《空氣污染管制條例》", "《汽車引擎空轉條例》"], "a": 1, "tag": "法例配對"}, {"t": "mc", "q": "天文台「環境輻射監測計劃」", "o": ["輻射", "噪音", "空氣", "水質"], "a": 0, "tag": "政府措施對付哪種污染？"}, {"t": "mc", "q": "「淨化海港計劃」", "o": ["空氣", "噪音", "輻射", "水質"], "a": 3, "tag": "政府措施對付哪種污染？"}, {"t": "mc", "q": "道路加設隔音屏障和低噪音路面", "o": ["水質", "空氣", "噪音", "輻射"], "a": 2, "tag": "政府措施對付哪種污染？"}, {"t": "mc", "q": "加強檢驗車輛廢氣，檢控噴黑煙車輛", "o": ["空氣", "輻射", "水質", "噪音"], "a": 0, "tag": "政府措施對付哪種污染？"}, {"t": "mc", "q": "用花灑淋浴比用浴缸洗澡，可節省多達八成水。", "o": ["正確", "錯誤"], "a": 0, "e": ""}, {"t": "mc", "q": "每次沖廁約用上 11 公升水。", "o": ["正確", "錯誤"], "a": 0, "e": ""}, {"t": "mc", "q": "長開水喉洗菜比較乾淨，值得這樣做。", "o": ["正確", "錯誤"], "a": 1, "e": "不要長開水喉洗衣或洗菜"}]}, {"id": "who", "name": "8.5 世衞的健康推廣模式", "agent": "世衞推廣", "tag": "全民健康：健康是基本人權", "acc": "#1D4ED8", "svg": "", "qs": [{"t": "order", "q": "健康推廣時間線：按時間先後排序（1–4）。", "steps": ["世界衞生大會提出「全民健康」目標", "簽署《阿拉木圖宣言》", "締立《渥太華健康推廣約章》", "採納《曼谷新健康推廣約章》"], "shuffle": [2, 3, 0, 1]}, {"t": "mc", "q": "僱主在酷熱天氣安排僱員輪流休息", "o": ["創造支援環境", "加強社區行動", "發展個人技能", "建立健康的公共政策"], "a": 0, "tag": "《渥太華約章》五大行動綱領"}, {"t": "mc", "q": "僱主為僱員提供預防中暑的培訓", "o": ["發展個人技能", "創造支援環境", "建立健康的公共政策", "重定健康服務"], "a": 0, "tag": "《渥太華約章》五大行動綱領"}, {"t": "mc", "q": "政府立法規管空氣污染", "o": ["發展個人技能", "創造支援環境", "建立健康的公共政策", "重定健康服務"], "a": 2, "tag": "《渥太華約章》五大行動綱領"}, {"t": "mc", "q": "居民自發組織社區回收活動", "o": ["加強社區行動", "重定健康服務", "建立健康的公共政策", "創造支援環境"], "a": 0, "tag": "《渥太華約章》五大行動綱領"}, {"t": "mc", "q": "醫療服務由治療為主，轉為加強預防和健康推廣", "o": ["重定健康服務", "加強社區行動", "創造支援環境", "發展個人技能"], "a": 0, "tag": "《渥太華約章》五大行動綱領"}, {"t": "mc", "q": "《渥太華約章》在 1986 年締立，是健康推廣的發源地。", "o": ["正確", "錯誤"], "a": 0, "e": ""}, {"t": "mc", "q": "世衞認為人的健康與環境無關。", "o": ["正確", "錯誤"], "a": 1, "e": "世衞把人視為環境生態的一部分"}, {"t": "mc", "q": "穩定的生態系統和可持續的資源是改善健康的先決條件。", "o": ["正確", "錯誤"], "a": 0, "e": ""}, {"t": "mc", "q": "《曼谷新健康推廣約章》在 2005 年受採納。", "o": ["正確", "錯誤"], "a": 0, "e": ""}, {"t": "mc", "q": "採取集體行動，對抗新出現疾病的爆發", "o": ["促進衞生安全", "加強夥伴關係", "促進發展", "利用研究、資訊和證據"], "a": 0, "tag": "世衞的角色"}, {"t": "mc", "q": "不得以經濟或社會理由，拒絕向窮困群體提供救命措施", "o": ["加強衞生系統", "利用研究、資訊和證據", "促進衞生安全", "促進發展"], "a": 3, "tag": "世衞的角色"}, {"t": "mc", "q": "提供經過培訓的工作人員、資金和基本藥物", "o": ["利用研究、資訊和證據", "加強衞生系統", "加強夥伴關係", "促進衞生安全"], "a": 1, "tag": "世衞的角色"}, {"t": "mc", "q": "與專家協商，制定規範和標準", "o": ["加強衞生系統", "加強夥伴關係", "促進衞生安全", "利用研究、資訊和證據"], "a": 3, "tag": "世衞的角色"}, {"t": "mc", "q": "與聯合國機構、捐助者和私營機構合作", "o": ["利用研究、資訊和證據", "加強衞生系統", "促進衞生安全", "加強夥伴關係"], "a": 3, "tag": "世衞的角色"}]}];
+const best={};let M=null,list=[],qi=0,score=0,combo=0,right=0;
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function stars(){return Object.values(best).reduce((s,x)=>s+x,0)}
+function setHead(){
+  document.documentElement.style.setProperty('--acc',M?M.acc:'#0F766E');
+  document.getElementById('title').textContent=M?`${M.name}`:'地球健康檢查站';
+  document.getElementById('score').textContent=M?`${score} 分`:`★ ${stars()} / 15`;
+  document.getElementById('prog').style.width=M?Math.round(qi/list.length*100)+'%':Math.round(stars()/15*100)+'%';
+}
+function menu(){
+  M=null;setHead();
+  const all=Object.keys(best).length===DATA.length;
+  app.innerHTML=`<section class="card"><p class="q" style="font-size:19px">揀一個檢查站開始任務。每站 12 題，爭取三粒星！</p>
+  <div class="hint">連續答對 3 題或以上，每題額外加 5 分。${all?'<b style="color:var(--teal)">五個檢查站全部完成，你是環保神探！</b>':''}</div>
+  <div class="missions">${DATA.map((d,i)=>`<button class="mission" style="--c:${d.acc}" data-i="${i}"><b>${esc(d.name)}</b><span class="ag">任務：${esc(d.agent)}</span><span class="st" aria-label="${best[d.id]||0} 粒星">${'★'.repeat(best[d.id]||0)}${'☆'.repeat(3-(best[d.id]||0))}</span></button>`).join('')}</div></section>`;
+  app.querySelectorAll('.mission').forEach(b=>b.onclick=()=>start(DATA[+b.dataset.i]));
+}
+function start(d){
+  M=d;qi=0;score=0;combo=0;right=0;
+  const order=d.qs.filter(q=>q.t==='order'),rest=shuffle(d.qs.filter(q=>q.t!=='order'));
+  list=shuffle(rest.slice(0,order.length?11:12).concat(order.length?[shuffle(order)[0]]:[]));
+  app.innerHTML=`<section class="card"><div class="kicker"><span>任務簡報</span></div><p class="q">${esc(d.name)}：${esc(d.tag)}</p><div class="hint">共 ${list.length} 題。準備好就開始！</div><div class="row"><button class="btn ghost" id="bk">返回</button><button class="btn" id="go">開始任務</button></div></section>`;
+  setHead();document.getElementById('go').onclick=render;document.getElementById('bk').onclick=menu;
+}
+function head(){return `<div class="kicker"><span>${esc(M.name)} · 第 ${qi+1}/${list.length} 題</span>${combo>=3?`<span class="combo">連勝 ${combo}！</span>`:''}</div>`}
+function award(ok){if(ok){combo++;right++;score+=10+(combo>=3?5:0)}else combo=0;setHead()}
+function fb(ok,text){
+  const f=document.getElementById('fb');f.className='fb show '+(ok?'good':'bad');
+  f.innerHTML=`<b>${ok?(combo>=3?'答對了！連勝加 5 分':'答對了！ +10'):'差少少！'}</b>${esc(text)}`;
+  const n=document.getElementById('nx');n.classList.remove('hidden');n.focus();n.onclick=next;
+}
+function render(){
+  setHead();const q=list[qi];
+  if(q.t==='order')return renderOrder(q);
+  const two=q.o.length===2;
+  app.innerHTML=`<section class="card">${head()}${q.tag?`<span class="tag">${esc(q.tag)}</span>`:''}
+  ${q.svg&&M.svg?`<div class="svgbox">${M.svg}</div>`:''}
+  <p class="q">${esc(q.q)}</p>
+  <div class="opts ${two?'two':''}">${q.o.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>
+  <div class="fb" id="fb"></div><div class="row"><button class="btn hidden" id="nx">下一題</button></div></section>`;
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const ok=+b.dataset.i===q.a;
+    app.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('right')});
+    if(!ok)b.classList.add('wrong');award(ok);
+    fb(ok,(ok?'':'正確答案：'+q.o[q.a]+'。')+(q.e?q.e+'。':''));
+  });
+}
+function renderOrder(q){
+  const seq=[];
+  app.innerHTML=`<section class="card">${head()}<p class="q">${esc(q.q)}</p><div class="hint">按正確次序逐一點選。</div>
+  <div class="opts">${q.shuffle.map(k=>`<button class="opt step" data-k="${k}"><span class="n"></span><span>${esc(q.steps[k])}</span></button>`).join('')}</div>
+  <div class="row" id="ctl"><button class="btn ghost" id="rs">重設</button><button class="btn orange" id="ok">確定</button></div>
+  <div class="fb" id="fb"></div><div class="row"><button class="btn hidden" id="nx">下一題</button></div></section>`;
+  const btns=[...app.querySelectorAll('.step')];
+  btns.forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(seq.includes(k))return;seq.push(k);b.classList.add('picked');b.querySelector('.n').textContent=seq.length});
+  document.getElementById('rs').onclick=()=>{seq.length=0;btns.forEach(b=>{b.classList.remove('picked');b.querySelector('.n').textContent=''})};
+  document.getElementById('ok').onclick=()=>{
+    if(seq.length<q.steps.length)return;
+    const ok=seq.every((k,i)=>k===i);
+    btns.forEach(b=>{b.disabled=true;const k=+b.dataset.k;b.querySelector('.n').textContent=k+1;b.classList.add(seq.indexOf(k)===k?'right':'wrong')});
+    document.getElementById('ctl').classList.add('hidden');award(ok);
+    fb(ok,ok?'次序完全正確！':'圓圈內已顯示正確次序：'+q.steps.join(' → '));
+  };
+}
+function next(){qi++;if(qi>=list.length)return finish();render();window.scrollTo({top:0,behavior:'smooth'})}
+function finish(){
+  const pct=right/list.length,st=pct>=.9?3:pct>=.7?2:pct>=.4?1:0;
+  best[M.id]=Math.max(best[M.id]||0,st);
+  const t=['環保學徒','環保隊員','環保隊長','環保神探'][st];
+  document.getElementById('prog').style.width='100%';
+  app.innerHTML=`<section class="card end"><div class="kicker" style="justify-content:center"><span>${esc(M.name)} 任務完成</span></div>
+  <div class="badge" aria-hidden="true"><span>${'★'.repeat(Math.max(st,1))}</span><span style="font-size:18px">${t}</span></div>
+  <p class="q">答對 ${right} / ${list.length} 題 · ${score} 分</p>
+  <div class="stars" aria-label="${st} 粒星">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>
+  <div class="hint">截圖交給老師。再玩一次會抽到不同的題目。</div>
+  <div class="row" style="justify-content:center"><button class="btn ghost" id="again">再玩一次</button><button class="btn" id="home">選擇其他檢查站</button></div></section>`;
+  document.getElementById('again').onclick=()=>start(M);document.getElementById('home').onclick=menu;
+}
+menu();
+</script>
+</body>
+</html>
